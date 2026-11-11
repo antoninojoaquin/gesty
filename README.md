@@ -54,7 +54,7 @@ Para pasar a un APK nuevo, instalalo **encima** del que ya está. **No desinstal
 ## Publicar una actualización OTA
 
 ```bash
-eas update --channel preview --message "Descripción corta del cambio"
+eas update --channel preview --environment preview --message "Descripción corta del cambio"
 ```
 
 El teléfono busca actualizaciones cada vez que se abre la app (si tiene internet), la descarga en segundo plano y la aplica **la próxima vez que se abre**. Así que, para verla: abrir la app, esperar unos segundos, cerrarla del todo y volver a abrirla. Sin internet la app arranca normal con la versión que tiene.
