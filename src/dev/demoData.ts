@@ -5,17 +5,19 @@
 import type { BackupData } from '@/logic/backup';
 import type { Delivery, MonthClosure, Shift } from '@/logic/types';
 
+// Made-up on purpose: real street names with door numbers could point to real homes
+// when these screens end up in screenshots (landing, Instagram).
 const STREETS = [
-  'Belgrano 1450',
-  'San Martín 820',
-  'Rivadavia 1132',
-  'Mitre 315, dto 2',
-  'Buenos Aires 211',
-  'Sarmiento 1780',
-  'Moreno 954',
-  'Lavalle 402',
-  'Urquiza 1290',
-  'Alem 77',
+  'Calle Ejemplo 120',
+  'Pasaje Prueba 45',
+  'Av. Demo 300',
+  'Calle Ficticia 88, dto 2',
+  'Pasaje Inventado 17',
+  'Calle Muestra 510',
+  'Calle Ensayo 64',
+  'Pasaje Modelo 230',
+  'Calle Simulada 9',
+  'Av. de Prueba 1001',
 ];
 
 /** Fri/Sat/Sun of the latest full weekend before `now`, as local dates at midnight. */
