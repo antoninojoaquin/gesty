@@ -131,7 +131,7 @@ Cada pantalla tiene su diseño de referencia en `docs/diseno/`. Respetá la estr
   - **Autocompletar:** mientras escribe (desde 2 caracteres), mostrar hasta 3 sugerencias de direcciones cargadas antes (de cualquier turno), ordenadas por frecuencia, con la cantidad de veces usada. Tocar una la agrega directamente.
 - Lista de pedidos del turno, **el más nuevo arriba**, numerados, con hora. Tocar un pedido despliega debajo los botones Editar / Borrar.
 - Botón **"Cerrar turno"** abajo de todo, con estilo de contorno (no relleno) para evitar toques accidentales. Pide confirmación mostrando el resumen.
-- Al lado de "Cerrar turno", un botón de contorno **"Cargar gasto"** (ver 4.7), lejos de "Agregar". No está en el diseño.
+- A la izquierda de "Cerrar turno", un botón de contorno más angosto **"Gasto"** (abre "Cargar gasto", ver 4.7), lejos de "Agregar". No está en el diseño.
 
 ### 4.3 Resumen del turno — `3-resumen.png`
 Se muestra al cerrar un turno y al abrir un turno desde el historial.
