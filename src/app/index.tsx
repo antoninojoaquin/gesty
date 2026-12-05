@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { Database, History, Play, Settings } from '@/components/icons';
+import { Database, Fuel, History, Play, Settings } from '@/components/icons';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { ExpenseModal, type ExpenseModalState } from '@/components/ExpenseModal';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { importData } from '@/db/backup';
@@ -45,6 +47,7 @@ export default function Home() {
   const db = useSQLiteContext();
   const { data, reload } = useFocusQuery(loadHome);
   const [starting, setStarting] = useState(false);
+  const [expense, setExpense] = useState<ExpenseModalState>(null);
 
   // With a shift in progress, the main screen is the active shift.
   useEffect(() => {
@@ -102,6 +105,13 @@ export default function Home() {
         <Text style={styles.rate}>
           Tarifa: <Text style={styles.rateValue}>{formatMoney(rate)}</Text> por envío
         </Text>
+        <Button
+          label="Cargar gasto"
+          Icon={Fuel}
+          variant="outline"
+          onPress={() => setExpense({ expense: null })}
+          style={styles.expenseButton}
+        />
       </View>
 
       {last && last.endedAt !== null && (
@@ -124,6 +134,8 @@ export default function Home() {
           </View>
         </Card>
       )}
+
+      <ExpenseModal state={expense} onClose={() => setExpense(null)} />
     </Screen>
   );
 }
@@ -197,6 +209,10 @@ const styles = StyleSheet.create({
   },
   rate: {
     ...typography.bodyMuted,
+  },
+  expenseButton: {
+    backgroundColor: colors.bg,
+    paddingHorizontal: spacing.xxl,
   },
   rateValue: {
     fontFamily: fonts.bold,
