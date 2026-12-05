@@ -2,6 +2,7 @@ import {
   expensesOfMonth,
   expensesTotal,
   isExpenseReadOnly,
+  monthExpensesLabel,
   monthNet,
   normalizeDescription,
   suggestDescriptions,
@@ -49,6 +50,12 @@ describe('totals', () => {
   it('is zero without expenses and can go negative', () => {
     expect(expensesTotal([])).toBe(0);
     expect(monthNet(5000, 8000)).toBe(-3000);
+  });
+});
+
+describe('monthExpensesLabel', () => {
+  it('names the month in lowercase with the total', () => {
+    expect(monthExpensesLabel({ year: 2026, month: 12 }, 16000)).toBe('Gastos de diciembre: $ 16.000');
   });
 });
 

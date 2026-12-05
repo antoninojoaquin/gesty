@@ -1,4 +1,6 @@
 /** Expenses: fuel and similar costs (SPEC rule 12, §4.5 and §4.7). */
+import { monthName } from './dates';
+import { formatMoney } from './money';
 import { isMonthClosed, sameMonth } from './months';
 import { monthKeyOf } from './shifts';
 import { suggestAddresses, type AddressSuggestion, type AddressUsage } from './suggestions';
@@ -29,6 +31,11 @@ export function expensesTotal(expenses: readonly Pick<Expense, 'amount'>[]): num
 /** "Te quedan": what was earned in the month minus its expenses. Can be negative. */
 export function monthNet(earned: number, expensesSum: number): number {
   return earned - expensesSum;
+}
+
+/** Home screen line under "Cargar gasto": `"Gastos de diciembre: $ 16.000"`. */
+export function monthExpensesLabel(key: MonthKey, total: number): string {
+  return `Gastos de ${monthName(key.month).toLowerCase()}: ${formatMoney(total)}`;
 }
 
 /** Expenses of a closed month are read-only, like its shifts. */
