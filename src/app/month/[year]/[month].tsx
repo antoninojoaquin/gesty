@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { ChevronLeft, Fuel, Info, Lock, LockOpen, Share2 } from '@/components/icons';
+import { ChevronLeft, Fuel, Info, Lock, LockOpen, Pencil, Share2 } from '@/components/icons';
 import { useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
@@ -160,6 +160,7 @@ export default function MonthClose() {
                 disabled={status === 'closed'}
                 accessibilityRole={status === 'closed' ? undefined : 'button'}
                 accessibilityLabel={`${e.description}, ${formatMoney(e.amount)}`}
+                accessibilityHint={status === 'closed' ? undefined : 'Editar o borrar el gasto'}
                 style={styles.shiftRow}
               >
                 <Text style={styles.shiftDate}>{formatShortDate(e.createdAt)}</Text>
@@ -167,6 +168,9 @@ export default function MonthClose() {
                   {e.description}
                 </Text>
                 <Text style={styles.shiftTotal}>{formatMoney(e.amount)}</Text>
+                {status !== 'closed' && (
+                  <Pencil color={colors.textMuted} size={icon.sizeSmall} strokeWidth={icon.stroke} />
+                )}
               </Pressable>
             ))}
           </View>
