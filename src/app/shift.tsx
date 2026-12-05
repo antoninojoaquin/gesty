@@ -9,6 +9,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { DeliveryItem } from '@/components/DeliveryItem';
 import { EditAddressModal } from '@/components/EditAddressModal';
+import { RollingMoney } from '@/components/RollingMoney';
 import { ExpenseModal, type ExpenseModalState } from '@/components/ExpenseModal';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
@@ -164,9 +165,12 @@ export default function ActiveShift() {
           <Text style={typography.bodyMuted}>{count === 1 ? 'envío' : 'envíos'}</Text>
         </View>
         <View style={styles.alignEnd}>
-          <Text style={styles.total} adjustsFontSizeToFit numberOfLines={1}>
-            {formatMoney(shiftTotal(count, shift.rate))}
-          </Text>
+          <RollingMoney
+            value={shiftTotal(count, shift.rate)}
+            style={styles.total}
+            adjustsFontSizeToFit
+            numberOfLines={1}
+          />
           <Text style={typography.bodyMuted}>a cobrar</Text>
         </View>
       </Card>

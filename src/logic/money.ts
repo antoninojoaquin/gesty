@@ -48,3 +48,14 @@ export const parseAmount = parseRate;
 
 /** Same display as the rate input while typing: `"8000"` → `"8.000"`. */
 export const formatAmountInput = formatRateInput;
+
+/**
+ * Value shown by the rolling total at `progress` (0 → 1) of the animation from `from` to `to`.
+ * Eases out (fast at first, settles softly) and always lands exactly on `to`, in whole pesos.
+ */
+export function tickerValue(from: number, to: number, progress: number): number {
+  if (progress >= 1) return to;
+  if (progress <= 0) return from;
+  const eased = 1 - (1 - progress) ** 3;
+  return Math.round(from + (to - from) * eased);
+}
