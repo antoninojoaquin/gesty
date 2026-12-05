@@ -165,7 +165,7 @@ export function ExpenseModal({ state, onClose, onChanged }: Props) {
             <View style={styles.buttons}>
               <Button label="Cancelar" variant="outline" onPress={onClose} style={styles.button} />
               <Button
-                label="Guardar gasto"
+                label="Guardar"
                 onPress={save}
                 disabled={!clean || value === null || busy}
                 style={styles.button}
