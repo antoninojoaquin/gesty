@@ -10,6 +10,7 @@ import { ExpenseModal, type ExpenseModalState } from '@/components/ExpenseModal'
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { importData } from '@/db/backup';
+import { listExpenses } from '@/db/expenses';
 import { getRate } from '@/db/settings';
 import { getLastClosedShift, getOpenShift, startShift } from '@/db/shifts';
 import type { Db } from '@/db/types';
@@ -17,8 +18,9 @@ import { buildDemoData } from '@/dev/demoData';
 import { useFocusQuery } from '@/hooks/useFocusQuery';
 import { confirm, showError } from '@/lib/dialogs';
 import { formatLongDate, formatShortDate, formatTimeRange } from '@/logic/dates';
+import { expensesOfMonth, expensesTotal, monthExpensesLabel } from '@/logic/expenses';
 import { formatMoney } from '@/logic/money';
-import { shiftTotal } from '@/logic/shifts';
+import { monthKeyOf, shiftTotal } from '@/logic/shifts';
 import { bandOpacity, colors, fonts, fontSize, sizes, spacing, tabularNums, typography } from '@/theme';
 
 const RING = sizes.startButton + 20;
@@ -39,8 +41,14 @@ async function loadDemoData(db: Db, onDone: () => void) {
 }
 
 async function loadHome(db: Db) {
-  const [open, last, rate] = await Promise.all([getOpenShift(db), getLastClosedShift(db), getRate(db)]);
-  return { hasOpenShift: open !== null, last, rate };
+  const [open, last, rate, expenses] = await Promise.all([
+    getOpenShift(db),
+    getLastClosedShift(db),
+    getRate(db),
+    listExpenses(db),
+  ]);
+  const month = monthKeyOf(Date.now());
+  return { hasOpenShift: open !== null, last, rate, month, monthExpenses: expensesTotal(expensesOfMonth(expenses, month)) };
 }
 
 export default function Home() {
@@ -68,7 +76,7 @@ export default function Home() {
 
   if (!data || data.hasOpenShift) return <Screen>{null}</Screen>;
 
-  const { last, rate } = data;
+  const { last, rate, month, monthExpenses } = data;
 
   return (
     <Screen>
@@ -112,6 +120,20 @@ export default function Home() {
           onPress={() => setExpense({ expense: null })}
           style={styles.expenseButton}
         />
+        {monthExpenses > 0 && (
+          <Pressable
+            onPress={() =>
+              router.push({
+                pathname: '/month/[year]/[month]',
+                params: { year: String(month.year), month: String(month.month) },
+              })
+            }
+            accessibilityRole="button"
+            hitSlop={spacing.md}
+          >
+            <Text style={styles.monthExpenses}>{monthExpensesLabel(month, monthExpenses)}</Text>
+          </Pressable>
+        )}
       </View>
 
       {last && last.endedAt !== null && (
@@ -135,7 +157,7 @@ export default function Home() {
         </Card>
       )}
 
-      <ExpenseModal state={expense} onClose={() => setExpense(null)} />
+      <ExpenseModal state={expense} onClose={() => setExpense(null)} onChanged={reload} />
     </Screen>
   );
 }
@@ -213,6 +235,11 @@ const styles = StyleSheet.create({
   expenseButton: {
     backgroundColor: colors.bg,
     paddingHorizontal: spacing.xxl,
+  },
+  monthExpenses: {
+    ...typography.bodyMuted,
+    color: colors.accentText,
+    textDecorationLine: 'underline',
   },
   rateValue: {
     fontFamily: fonts.bold,
