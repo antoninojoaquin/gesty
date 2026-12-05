@@ -195,7 +195,7 @@ Dom 9/11 · 10 envíos · $ 30.000
 Ventana sobre la pantalla actual, con el mismo estilo que "Editar dirección". Se abre desde Inicio, Turno activo o, para editar, desde la lista de gastos del mes.
 - Campo **"¿En qué?"** (texto, ej. "Nafta") con foco automático. Debajo, hasta 3 sugerencias de descripciones usadas antes, ordenadas por frecuencia, igual que el autocompletar de direcciones (desde 2 caracteres). Tocar una la completa (no guarda todavía).
 - Campo **"Monto"** (teclado numérico, se muestra con separador de miles mientras se escribe).
-- Botones "Cancelar" y "Guardar" (deshabilitado hasta que haya descripción y monto válido). Al guardar: vibración corta y se cierra.
+- Botones "Cancelar" y "Guardar" (deshabilitado hasta que haya descripción y monto válido). Al guardar: vibración corta, se cierra y un check rojo sube desde abajo de la pantalla (~1 s, no bloquea toques). Solo para gastos: al agregar un pedido no aparece, porque ahí ya sube el total.
 - Al editar, además un botón "Borrar gasto" (con confirmación).
 
 ---

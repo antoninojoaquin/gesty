@@ -7,6 +7,7 @@ import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'r
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ExpenseModal, type ExpenseModalState } from '@/components/ExpenseModal';
+import { SavedCheck } from '@/components/SavedCheck';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { importData } from '@/db/backup';
@@ -56,6 +57,7 @@ export default function Home() {
   const { data, reload } = useFocusQuery(loadHome);
   const [starting, setStarting] = useState(false);
   const [expense, setExpense] = useState<ExpenseModalState>(null);
+  const [savedCheck, setSavedCheck] = useState(0);
   // Short phones: smaller circle, so the expense button and the last shift card still fit.
   const { height } = useWindowDimensions();
   const circle = height < sizes.compactScreenHeight ? sizes.startButtonCompact : sizes.startButton;
@@ -166,7 +168,13 @@ export default function Home() {
         </Card>
       )}
 
-      <ExpenseModal state={expense} onClose={() => setExpense(null)} onChanged={reload} />
+      <ExpenseModal
+        state={expense}
+        onClose={() => setExpense(null)}
+        onChanged={reload}
+        onSaved={() => setSavedCheck((n) => n + 1)}
+      />
+      <SavedCheck trigger={savedCheck} />
     </Screen>
   );
 }

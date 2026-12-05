@@ -11,6 +11,7 @@ import { DeliveryItem } from '@/components/DeliveryItem';
 import { EditAddressModal } from '@/components/EditAddressModal';
 import { RollingMoney } from '@/components/RollingMoney';
 import { ExpenseModal, type ExpenseModalState } from '@/components/ExpenseModal';
+import { SavedCheck } from '@/components/SavedCheck';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { addDelivery, deleteDelivery, getAddressUsage, listDeliveries, updateDeliveryAddress } from '@/db/deliveries';
@@ -48,6 +49,8 @@ export default function ActiveShift() {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [editing, setEditing] = useState<Delivery | null>(null);
   const [expense, setExpense] = useState<ExpenseModalState>(null);
+  const [savedCheck, setSavedCheck] = useState(0);
+  const showSavedCheck = () => setSavedCheck((n) => n + 1);
 
   // No open shift (closed elsewhere, discarded, data imported): back to home.
   useEffect(() => {
@@ -247,7 +250,8 @@ export default function ActiveShift() {
       </View>
 
       <EditAddressModal initial={editing?.address ?? null} onCancel={() => setEditing(null)} onSave={onSaveEdit} />
-      <ExpenseModal state={expense} onClose={() => setExpense(null)} />
+      <ExpenseModal state={expense} onClose={() => setExpense(null)} onSaved={showSavedCheck} />
+      <SavedCheck trigger={savedCheck} />
     </Screen>
   );
 }

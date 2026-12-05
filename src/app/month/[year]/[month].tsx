@@ -7,6 +7,7 @@ import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-nati
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ExpenseModal, type ExpenseModalState } from '@/components/ExpenseModal';
+import { SavedCheck } from '@/components/SavedCheck';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { listExpenses } from '@/db/expenses';
@@ -42,6 +43,7 @@ export default function MonthClose() {
   const { data, reload } = useFocusQuery(loadMonth(key));
   const [busy, setBusy] = useState(false);
   const [expense, setExpense] = useState<ExpenseModalState>(null);
+  const [savedCheck, setSavedCheck] = useState(0);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/history'));
   const title = formatMonthYear(key.year, key.month);
@@ -186,7 +188,13 @@ export default function MonthClose() {
         {group && <Button label="Compartir por WhatsApp" Icon={Share2} variant="outline" onPress={onShare} />}
       </View>
 
-      <ExpenseModal state={expense} onClose={() => setExpense(null)} onChanged={reload} />
+      <ExpenseModal
+        state={expense}
+        onClose={() => setExpense(null)}
+        onChanged={reload}
+        onSaved={() => setSavedCheck((n) => n + 1)}
+      />
+      <SavedCheck trigger={savedCheck} />
     </Screen>
   );
 }
