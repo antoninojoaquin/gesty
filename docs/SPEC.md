@@ -118,6 +118,7 @@ Cada pantalla tiene su diseño de referencia en `docs/diseno/`. Respetá la estr
 - Centro: fecha de hoy, botón circular **enorme** "Iniciar turno" (~260 px de diámetro, rojo) y debajo la tarifa vigente.
 - De fondo, detrás del botón, una **banda diagonal roja muy sutil** (opacidad ~16 %) que baja de arriba a la derecha hacia abajo a la izquierda.
 - Debajo de la tarifa, un botón de contorno **"Cargar gasto"** (ver 4.7). No está en el diseño.
+  - Si el mes en curso tiene gastos, debajo del botón una línea chica tocable "Gastos de {mes}: $ X" que abre el resumen del mes (4.5). Sirve de confirmación al cargar un gasto. "Te quedan" no se muestra en Inicio.
 - Abajo: tarjeta "Último turno" con fecha, horario, cantidad de envíos y total.
 
 ### 4.2 Turno activo (pantalla principal, la más importante) — `2-turno-activo.png`
@@ -164,7 +165,7 @@ Total: $ 45.000
   - **Total del mes**, cantidad de turnos, total de envíos.
   - Promedio de envíos por turno y promedio cobrado por turno. Envíos por turno con un decimal si no es exacto (`13,3`); el promedio cobrado se redondea al peso.
   - Lista de turnos (fecha, envíos, total).
-  - Si el mes tiene gastos (regla 12): en la tarjeta del total, debajo del total del mes, **"Gastos"** y **"Te quedan"**; y debajo de los turnos, la lista de gastos (fecha, descripción, monto). Tocar un gasto lo abre para editarlo o borrarlo, si el mes no está cerrado. Si no hay gastos, la pantalla queda igual que en el diseño.
+  - Si el mes tiene gastos (regla 12): en la tarjeta del total, debajo del total del mes, **"Gastos"** y **"Te quedan"** (si el mes todavía no tiene turnos cerrados, solo "Gastos"); y debajo de los turnos, la lista de gastos (fecha, descripción, monto). Tocar un gasto lo abre para editarlo o borrarlo, si el mes no está cerrado. Si no hay gastos, la pantalla queda igual que en el diseño.
   - Aviso: los turnos quedan solo lectura y se puede reabrir.
 - Botones "Confirmar cierre" y "Compartir por WhatsApp" (mismo estilo de texto que el turno):
 
