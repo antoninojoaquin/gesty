@@ -35,5 +35,16 @@ export function parseRate(input: string): number | null {
 }
 
 export function isValidRate(value: number): boolean {
+  return isValidAmount(value);
+}
+
+/** An amount of money entered by the user (rate, expense): integer pesos greater than 0. */
+export function isValidAmount(value: number): boolean {
   return Number.isSafeInteger(value) && value > 0;
 }
+
+/** Same input rules as the rate: `"8.000"` → `8000`, invalid → null. */
+export const parseAmount = parseRate;
+
+/** Same display as the rate input while typing: `"8000"` → `"8.000"`. */
+export const formatAmountInput = formatRateInput;
