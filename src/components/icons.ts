@@ -16,6 +16,7 @@ export { default as CircleCheck } from 'lucide-react-native/icons/circle-check';
 export { default as Clock } from 'lucide-react-native/icons/clock';
 export { default as Database } from 'lucide-react-native/icons/database';
 export { default as Download } from 'lucide-react-native/icons/download';
+export { default as Fuel } from 'lucide-react-native/icons/fuel';
 export { default as History } from 'lucide-react-native/icons/history';
 export { default as Info } from 'lucide-react-native/icons/info';
 export { default as Lock } from 'lucide-react-native/icons/lock';
