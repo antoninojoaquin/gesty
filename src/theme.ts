@@ -126,6 +126,10 @@ export const sizes = {
   iconButtonSmall: 44,
   /** "Iniciar turno" circle diameter. */
   startButton: 260,
+  /** Same circle on short screens, so the home screen still fits without scrolling. */
+  startButtonCompact: 210,
+  /** Window height (dp) under which the home screen uses the compact circle. */
+  compactScreenHeight: 800,
   /** Height of the logo lockup on the home screen. */
   logoHeight: 40,
 } as const;

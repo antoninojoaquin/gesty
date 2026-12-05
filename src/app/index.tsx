@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Database, Fuel, History, Play, Settings } from '@/components/icons';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -23,7 +23,7 @@ import { formatMoney } from '@/logic/money';
 import { monthKeyOf, shiftTotal } from '@/logic/shifts';
 import { bandOpacity, colors, fonts, fontSize, sizes, spacing, tabularNums, typography } from '@/theme';
 
-const RING = sizes.startButton + 20;
+const RING_MARGIN = 20;
 const BAND_THICKNESS = 120;
 const BAND_ANGLE = '-32deg';
 
@@ -56,6 +56,10 @@ export default function Home() {
   const { data, reload } = useFocusQuery(loadHome);
   const [starting, setStarting] = useState(false);
   const [expense, setExpense] = useState<ExpenseModalState>(null);
+  // Short phones: smaller circle, so the expense button and the last shift card still fit.
+  const { height } = useWindowDimensions();
+  const circle = height < sizes.compactScreenHeight ? sizes.startButtonCompact : sizes.startButton;
+  const ring = circle + RING_MARGIN;
 
   // With a shift in progress, the main screen is the active shift.
   useEffect(() => {
@@ -98,13 +102,17 @@ export default function Home() {
       <View style={styles.center}>
         <View style={styles.band} pointerEvents="none" />
         <Text style={styles.date}>{formatLongDate(Date.now())}</Text>
-        <View style={styles.ring}>
+        <View style={[styles.ring, { width: ring, height: ring, borderRadius: ring / 2 }]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Iniciar turno"
             onPress={onStart}
             disabled={starting}
-            style={({ pressed }) => [styles.startButton, pressed && styles.startButtonPressed]}
+            style={({ pressed }) => [
+              styles.startButton,
+              { width: circle, height: circle, borderRadius: circle / 2 },
+              pressed && styles.startButtonPressed,
+            ]}
           >
             <Play color={colors.onAccent} size={48} strokeWidth={2.5} />
             <Text style={styles.startLabel}>{'Iniciar\nturno'}</Text>
@@ -117,6 +125,7 @@ export default function Home() {
           label="Cargar gasto"
           Icon={Fuel}
           variant="outline"
+          small
           onPress={() => setExpense({ expense: null })}
           style={styles.expenseButton}
         />
@@ -201,9 +210,6 @@ const styles = StyleSheet.create({
     ...typography.bodyMuted,
   },
   ring: {
-    width: RING,
-    height: RING,
-    borderRadius: RING / 2,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -211,9 +217,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   startButton: {
-    width: sizes.startButton,
-    height: sizes.startButton,
-    borderRadius: sizes.startButton / 2,
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
