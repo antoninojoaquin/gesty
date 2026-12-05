@@ -31,10 +31,12 @@ type Props = {
   onClose: () => void;
   /** Called after saving or deleting, so the screen can reload. */
   onChanged?: () => void;
+  /** Called after saving (not after deleting), e.g. to show the saved check. */
+  onSaved?: () => void;
 };
 
 /** "Cargar gasto" dialog (SPEC §4.7), also used to edit or delete an expense. */
-export function ExpenseModal({ state, onClose, onChanged }: Props) {
+export function ExpenseModal({ state, onClose, onChanged, onSaved }: Props) {
   const db = useSQLiteContext();
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
@@ -70,6 +72,7 @@ export function ExpenseModal({ state, onClose, onChanged }: Props) {
       else await addExpense(db, clean, value, Date.now());
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       onChanged?.();
+      onSaved?.();
       onClose();
     } catch (e) {
       showError('No se pudo guardar el gasto', e);
