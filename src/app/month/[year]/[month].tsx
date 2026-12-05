@@ -1,19 +1,22 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { ChevronLeft, Info, Lock, LockOpen, Share2 } from '@/components/icons';
+import { ChevronLeft, Fuel, Info, Lock, LockOpen, Share2 } from '@/components/icons';
 import { useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { ExpenseModal, type ExpenseModalState } from '@/components/ExpenseModal';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
+import { listExpenses } from '@/db/expenses';
 import { closeMonth, listClosures, reopenMonth } from '@/db/months';
 import { listShifts } from '@/db/shifts';
 import type { Db } from '@/db/types';
 import { useFocusQuery } from '@/hooks/useFocusQuery';
 import { confirm, showError } from '@/lib/dialogs';
 import { formatMonthYear, formatShortDate, monthName } from '@/logic/dates';
+import { expensesOfMonth, expensesTotal, monthNet } from '@/logic/expenses';
 import { formatMoney } from '@/logic/money';
 import { canCloseMonth, formatAverage, groupShiftsByMonth, sameMonth } from '@/logic/months';
 import { monthShareText } from '@/logic/share';
@@ -24,10 +27,11 @@ import { colors, fonts, fontSize, icon, radius, spacing, tabularNums, typography
 function loadMonth(key: MonthKey) {
   return async (db: Db) => {
     const now = Date.now();
-    const [shifts, closures] = await Promise.all([listShifts(db), listClosures(db)]);
+    const [shifts, closures, allExpenses] = await Promise.all([listShifts(db), listClosures(db), listExpenses(db)]);
     const group = groupShiftsByMonth(shifts, closures, now).find((g) => sameMonth(g, key)) ?? null;
     const closure = closures.find((c) => sameMonth(c, key)) ?? null;
-    return { group, closure, check: canCloseMonth(key, shifts, closures, now) };
+    const expenses = expensesOfMonth(allExpenses, key);
+    return { group, closure, expenses, check: canCloseMonth(key, shifts, closures, now) };
   };
 }
 
@@ -37,13 +41,16 @@ export default function MonthClose() {
   const key: MonthKey = { year: Number(params.year), month: Number(params.month) };
   const { data, reload } = useFocusQuery(loadMonth(key));
   const [busy, setBusy] = useState(false);
+  const [expense, setExpense] = useState<ExpenseModalState>(null);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/history'));
   const title = formatMonthYear(key.year, key.month);
   const name = monthName(key.month);
 
   if (!data) return <Screen>{null}</Screen>;
-  const { group, closure, check } = data;
+  const { group, closure, expenses, check } = data;
+  const spent = expensesTotal(expenses);
+  const earned = group?.total ?? 0;
   const status = group?.status ?? (closure ? 'closed' : 'current');
   const kicker = status === 'closed' ? 'Mes cerrado' : status === 'unclosed' ? 'Cerrar mes' : 'Mes en curso';
 
@@ -102,7 +109,14 @@ export default function MonthClose() {
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {!group ? (
-          <Text style={[typography.bodyMuted, styles.empty]}>Este mes no tiene turnos cerrados.</Text>
+          <>
+            <Text style={[typography.bodyMuted, styles.empty]}>Este mes no tiene turnos cerrados.</Text>
+            {expenses.length > 0 && (
+              <Card style={styles.emptyNet}>
+                <NetRows spent={spent} net={monthNet(earned, spent)} />
+              </Card>
+            )}
+          </>
         ) : (
           <>
             <Card style={styles.totalCard}>
@@ -110,6 +124,7 @@ export default function MonthClose() {
               <Text style={styles.total} adjustsFontSizeToFit numberOfLines={1}>
                 {formatMoney(group.total)}
               </Text>
+              {expenses.length > 0 && <NetRows spent={spent} net={monthNet(earned, spent)} />}
               <View style={styles.tiles}>
                 <Tile value={String(group.shiftCount)} label={group.shiftCount === 1 ? 'turno' : 'turnos'} />
                 <Tile value={String(group.deliveryCount)} label={group.deliveryCount === 1 ? 'envío' : 'envíos'} />
@@ -134,6 +149,28 @@ export default function MonthClose() {
             </View>
           </>
         )}
+
+        {expenses.length > 0 && (
+          <View style={styles.expenses}>
+            <Text style={typography.overline}>Gastos</Text>
+            {expenses.map((e) => (
+              <Pressable
+                key={e.id}
+                onPress={status === 'closed' ? undefined : () => setExpense({ expense: e })}
+                disabled={status === 'closed'}
+                accessibilityRole={status === 'closed' ? undefined : 'button'}
+                accessibilityLabel={`${e.description}, ${formatMoney(e.amount)}`}
+                style={styles.shiftRow}
+              >
+                <Text style={styles.shiftDate}>{formatShortDate(e.createdAt)}</Text>
+                <Text style={styles.shiftCount} numberOfLines={1}>
+                  {e.description}
+                </Text>
+                <Text style={styles.shiftTotal}>{formatMoney(e.amount)}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
       </ScrollView>
 
       <View style={styles.footer}>
@@ -144,7 +181,30 @@ export default function MonthClose() {
         {status === 'closed' && <Button label="Reabrir mes" variant="accentOutline" onPress={onReopen} />}
         {group && <Button label="Compartir por WhatsApp" Icon={Share2} variant="outline" onPress={onShare} />}
       </View>
+
+      <ExpenseModal state={expense} onClose={() => setExpense(null)} onChanged={reload} />
     </Screen>
+  );
+}
+
+/** "Gastos" and "Te quedan" under the month total (rule 12). */
+function NetRows({ spent, net }: { spent: number; net: number }) {
+  return (
+    <View style={styles.net}>
+      <View style={styles.netRow}>
+        <View style={styles.netLabel}>
+          <Fuel color={colors.textMuted} size={icon.sizeSmall} strokeWidth={icon.stroke} />
+          <Text style={typography.bodyMuted}>Gastos</Text>
+        </View>
+        <Text style={styles.netSpent}>{formatMoney(-spent)}</Text>
+      </View>
+      <View style={[styles.netRow, styles.netTotalRow]}>
+        <Text style={styles.netTotalLabel}>Te quedan</Text>
+        <Text style={styles.netTotal} adjustsFontSizeToFit numberOfLines={1}>
+          {formatMoney(net)}
+        </Text>
+      </View>
+    </View>
   );
 }
 
@@ -219,6 +279,50 @@ const styles = StyleSheet.create({
     fontSize: fontSize.numberHuge,
     color: colors.accentText,
     ...tabularNums,
+  },
+  net: {
+    marginTop: spacing.sm,
+    gap: spacing.sm,
+  },
+  netRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  netLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  netSpent: {
+    fontFamily: fonts.numberBold,
+    fontSize: fontSize.bodyLarge,
+    color: colors.textMuted,
+    ...tabularNums,
+  },
+  netTotalRow: {
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  netTotalLabel: {
+    ...typography.body,
+    fontFamily: fonts.semibold,
+  },
+  netTotal: {
+    flexShrink: 1,
+    fontFamily: fonts.numberBold,
+    fontSize: fontSize.number,
+    color: colors.text,
+    ...tabularNums,
+  },
+  emptyNet: {
+    marginTop: spacing.lg,
+  },
+  expenses: {
+    marginTop: spacing.xl,
+    gap: spacing.xs,
   },
   tiles: {
     flexDirection: 'row',
