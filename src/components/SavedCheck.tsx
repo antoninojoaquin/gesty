@@ -1,10 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Check } from '@/components/icons';
-import { colors } from '@/theme';
+import { colors, sizes, spacing } from '@/theme';
 
-const SIZE = 96;
+const SIZE = 72;
+/** Rests just above the bottom buttons ("Gasto" / "Cerrar turno"), so it never covers them. */
+const REST_ABOVE_BOTTOM = sizes.button + spacing.xl + spacing.lg;
 
 type Props = {
   /** Increase it to show the check once more (0 shows nothing). */
@@ -12,10 +15,11 @@ type Props = {
 };
 
 /**
- * A big check that pops in the middle of the screen for about a second after saving
- * (a delivery or an expense). It never blocks touches.
+ * A check that slides up from the bottom of the screen after saving (a delivery or an
+ * expense), stays for a moment and fades out. It never blocks touches.
  */
 export function SavedCheck({ trigger }: Props) {
+  const insets = useSafeAreaInsets();
   const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -23,37 +27,35 @@ export function SavedCheck({ trigger }: Props) {
     progress.stopAnimation();
     progress.setValue(0);
     const animation = Animated.sequence([
-      Animated.spring(progress, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 8 }),
-      Animated.delay(450),
+      Animated.spring(progress, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: 6 }),
+      Animated.delay(500),
       Animated.timing(progress, { toValue: 2, duration: 250, useNativeDriver: true }),
     ]);
     animation.start();
     return () => animation.stop();
   }, [trigger, progress]);
 
-  const opacity = progress.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 1, 0] });
-  const scale = progress.interpolate({ inputRange: [0, 1, 2], outputRange: [0.6, 1, 1] });
+  const bottom = insets.bottom + REST_ABOVE_BOTTOM;
+  // Starts fully below the screen edge and rises to its resting place.
+  const translateY = progress.interpolate({ inputRange: [0, 1, 2], outputRange: [bottom + SIZE, 0, 0] });
+  const opacity = progress.interpolate({ inputRange: [0, 0.4, 1, 2], outputRange: [0, 1, 1, 0] });
 
   return (
-    <Animated.View pointerEvents="none" style={[styles.overlay, { opacity }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Animated.View style={[styles.circle, { transform: [{ scale }] }]}>
-        <Check color={colors.onAccent} size={56} strokeWidth={3} />
-      </Animated.View>
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.check, { bottom, opacity, transform: [{ translateY }] }]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Check color={colors.onAccent} size={42} strokeWidth={3} />
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
+  check: {
     position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  circle: {
+    alignSelf: 'center',
     width: SIZE,
     height: SIZE,
     borderRadius: SIZE / 2,
