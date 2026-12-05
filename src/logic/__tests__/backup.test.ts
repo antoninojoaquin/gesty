@@ -19,6 +19,7 @@ const data: BackupData = {
     { id: 1, shiftId: 1, address: 'Belgrano 1450', createdAt: at(2026, 10, 3, 21, 30) },
     { id: 2, shiftId: 2, address: 'Mitre 315', createdAt: at(2026, 11, 10, 21, 30) },
   ],
+  expenses: [{ id: 1, description: 'Nafta', amount: 8000, createdAt: at(2026, 11, 10, 20, 0) }],
   monthClosures: [{ id: 1, year: 2026, month: 10, closedAt: at(2026, 11, 2) }],
 };
 
@@ -37,11 +38,20 @@ describe('backup round trip', () => {
 
   it('builds the import confirmation', () => {
     expect(importConfirmationMessage(buildBackup(data, NOW))).toBe(
+      'Este respaldo tiene 2 turnos y 1 gasto. Importarlo reemplaza todos los datos actuales. ¿Seguís?',
+    );
+    expect(importConfirmationMessage(buildBackup({ ...data, expenses: [] }, NOW))).toBe(
       'Este respaldo tiene 2 turnos. Importarlo reemplaza todos los datos actuales. ¿Seguís?',
     );
     expect(importConfirmationMessage(buildBackup({ ...data, shifts: [data.shifts[0]], deliveries: [data.deliveries[0]] }, NOW))).toContain(
-      'tiene 1 turno.',
+      'tiene 1 turno y 1 gasto.',
     );
+  });
+
+  it('still imports version 1 backups, made before expenses existed', () => {
+    const { expenses, ...v1Data } = data;
+    const result = parse({ app: 'gesty', formatVersion: 1, exportedAt: NOW, data: v1Data });
+    expect(result).toEqual({ ok: true, backup: buildBackup({ ...data, expenses: [] }, NOW) });
   });
 
   it('trims addresses on import', () => {
@@ -58,7 +68,7 @@ describe('parseBackup rejects', () => {
   });
 
   it('backups from a newer format', () => {
-    const result = parse({ ...valid(), formatVersion: 2 });
+    const result = parse({ ...valid(), formatVersion: 3 });
     expect(result.ok).toBe(false);
     expect(!result.ok && result.error).toMatch(/versión más nueva/);
   });
@@ -75,6 +85,10 @@ describe('parseBackup rejects', () => {
     ['invalid month', (b) => (b.data.monthClosures[0].month = 13)],
     ['duplicate month closure', (b) => b.data.monthClosures.push({ ...b.data.monthClosures[0], id: 2 })],
     ['shifts not a list', (b) => (b.data.shifts = {})],
+    ['missing expenses in version 2', (b) => delete b.data.expenses],
+    ['zero expense', (b) => (b.data.expenses[0].amount = 0)],
+    ['blank expense description', (b) => (b.data.expenses[0].description = ' ')],
+    ['duplicate expense ids', (b) => b.data.expenses.push({ ...b.data.expenses[0] })],
   ];
 
   it.each(damaged)('damaged data: %s', (_, mutate) => {
