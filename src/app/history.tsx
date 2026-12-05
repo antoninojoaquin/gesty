@@ -7,11 +7,13 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
+import { listExpenses } from '@/db/expenses';
 import { listClosures } from '@/db/months';
 import { listShifts } from '@/db/shifts';
 import type { Db } from '@/db/types';
 import { useFocusQuery } from '@/hooks/useFocusQuery';
 import { formatDayMonth, formatMonthYear, formatWeekdayShort, monthName } from '@/logic/dates';
+import { expensesOfMonth, expensesTotal, monthNetLabel } from '@/logic/expenses';
 import { formatMoney } from '@/logic/money';
 import { groupShiftsByMonth, monthIndex, type MonthGroup, type MonthStatus } from '@/logic/months';
 import { deliveriesLabel, shiftsLabel, shiftTotal } from '@/logic/shifts';
@@ -19,8 +21,11 @@ import type { ShiftWithCount } from '@/logic/types';
 import { colors, fonts, fontSize, icon, radius, spacing, tabularNums, typography } from '@/theme';
 
 async function loadHistory(db: Db) {
-  const [shifts, closures] = await Promise.all([listShifts(db), listClosures(db)]);
-  return groupShiftsByMonth(shifts, closures, Date.now());
+  const [shifts, closures, expenses] = await Promise.all([listShifts(db), listClosures(db), listExpenses(db)]);
+  return groupShiftsByMonth(shifts, closures, Date.now()).map((m) => ({
+    ...m,
+    spent: expensesTotal(expensesOfMonth(expenses, m)),
+  }));
 }
 
 export default function History() {
@@ -65,7 +70,17 @@ function openMonth(m: MonthGroup) {
   router.push({ pathname: '/month/[year]/[month]', params: { year: String(m.year), month: String(m.month) } });
 }
 
-function MonthCard({ month: m, showShifts, onExpand }: { month: MonthGroup; showShifts: boolean; onExpand: () => void }) {
+type MonthWithExpenses = MonthGroup & { spent: number };
+
+function MonthCard({
+  month: m,
+  showShifts,
+  onExpand,
+}: {
+  month: MonthWithExpenses;
+  showShifts: boolean;
+  onExpand: () => void;
+}) {
   const closed = m.status === 'closed';
   return (
     <Card style={styles.month}>
@@ -87,6 +102,11 @@ function MonthCard({ month: m, showShifts, onExpand }: { month: MonthGroup; show
           {formatMoney(m.total)}
         </Text>
       </Pressable>
+      {m.spent > 0 && (
+        <Pressable onPress={() => openMonth(m)} accessible={false}>
+          <Text style={styles.monthNet}>{monthNetLabel(m.total, m.spent)}</Text>
+        </Pressable>
+      )}
 
       {showShifts ? (
         <View style={styles.shifts}>
@@ -187,6 +207,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
+  },
+  monthNet: {
+    ...typography.label,
+    ...tabularNums,
   },
   monthCounts: {
     ...typography.bodyMuted,

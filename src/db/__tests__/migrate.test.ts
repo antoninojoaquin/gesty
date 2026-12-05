@@ -96,6 +96,24 @@ describe('initial schema', () => {
     expect(raw.prepare('SELECT COUNT(*) AS n FROM deliveries').get()).toEqual({ n: 0 });
   });
 
+  it('upgrades a version 1 database with data (a phone updated by OTA) keeping everything', async () => {
+    const { db, raw } = createTestDb();
+    await migrate(db, migrations.slice(0, 1));
+    raw.exec("UPDATE settings SET value = '3500' WHERE key = 'rate'");
+    raw.exec('INSERT INTO shifts (id, started_at, ended_at, rate) VALUES (1, 1, 2, 3000)');
+    raw.exec("INSERT INTO deliveries (shift_id, address, created_at) VALUES (1, 'Belgrano 1450', 1)");
+    raw.exec('INSERT INTO month_closures (year, month, closed_at) VALUES (2026, 10, 3)');
+
+    await expect(migrate(db)).resolves.toBe(migrations.length);
+
+    expect(raw.prepare('SELECT COUNT(*) AS n FROM shifts').get()).toEqual({ n: 1 });
+    expect(raw.prepare('SELECT address FROM deliveries').get()).toEqual({ address: 'Belgrano 1450' });
+    expect(raw.prepare('SELECT COUNT(*) AS n FROM month_closures').get()).toEqual({ n: 1 });
+    expect(raw.prepare("SELECT value FROM settings WHERE key = 'rate'").get()).toEqual({ value: '3500' });
+    raw.exec("INSERT INTO expenses (description, amount, created_at) VALUES ('Nafta', 8000, 4)");
+    expect(() => raw.exec("INSERT INTO expenses (description, amount, created_at) VALUES ('Nafta', 0, 4)")).toThrow(/CHECK/);
+  });
+
   it('allows a single closure per month', async () => {
     const raw = await migrated();
     raw.exec('INSERT INTO month_closures (year, month, closed_at) VALUES (2026, 10, 1)');

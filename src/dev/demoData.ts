@@ -3,7 +3,7 @@
  * Loaded with a long press on the home logo when __DEV__; never shipped to users.
  */
 import type { BackupData } from '@/logic/backup';
-import type { Delivery, MonthClosure, Shift } from '@/logic/types';
+import type { Delivery, Expense, MonthClosure, Shift } from '@/logic/types';
 
 // Made-up on purpose: real street names with door numbers could point to real homes
 // when these screens end up in screenshots (landing, Instagram).
@@ -73,5 +73,13 @@ export function buildDemoData(nowTs: number): BackupData {
     { id: 1, year: prevMonth.getFullYear(), month: prevMonth.getMonth() + 1, closedAt: nowTs },
   ];
 
-  return { settings: { rate: 3000 }, shifts, deliveries, monthClosures };
+  // A couple of fuel stops before the last weekend's shifts.
+  const expenses: Expense[] = [fri, sun].map((day, i) => ({
+    id: i + 1,
+    description: 'Nafta',
+    amount: 8000,
+    createdAt: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 20, 30).getTime(),
+  }));
+
+  return { settings: { rate: 3000 }, shifts, deliveries, expenses, monthClosures };
 }

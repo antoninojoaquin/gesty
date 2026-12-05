@@ -1,13 +1,16 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { Database, History, Play, Settings } from '@/components/icons';
+import { Database, Fuel, History, Play, Settings } from '@/components/icons';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { ExpenseModal, type ExpenseModalState } from '@/components/ExpenseModal';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { importData } from '@/db/backup';
+import { listExpenses } from '@/db/expenses';
 import { getRate } from '@/db/settings';
 import { getLastClosedShift, getOpenShift, startShift } from '@/db/shifts';
 import type { Db } from '@/db/types';
@@ -15,11 +18,12 @@ import { buildDemoData } from '@/dev/demoData';
 import { useFocusQuery } from '@/hooks/useFocusQuery';
 import { confirm, showError } from '@/lib/dialogs';
 import { formatLongDate, formatShortDate, formatTimeRange } from '@/logic/dates';
+import { expensesOfMonth, expensesTotal, monthExpensesLabel } from '@/logic/expenses';
 import { formatMoney } from '@/logic/money';
-import { shiftTotal } from '@/logic/shifts';
+import { monthKeyOf, shiftTotal } from '@/logic/shifts';
 import { bandOpacity, colors, fonts, fontSize, sizes, spacing, tabularNums, typography } from '@/theme';
 
-const RING = sizes.startButton + 20;
+const RING_MARGIN = 20;
 const BAND_THICKNESS = 120;
 const BAND_ANGLE = '-32deg';
 
@@ -37,14 +41,25 @@ async function loadDemoData(db: Db, onDone: () => void) {
 }
 
 async function loadHome(db: Db) {
-  const [open, last, rate] = await Promise.all([getOpenShift(db), getLastClosedShift(db), getRate(db)]);
-  return { hasOpenShift: open !== null, last, rate };
+  const [open, last, rate, expenses] = await Promise.all([
+    getOpenShift(db),
+    getLastClosedShift(db),
+    getRate(db),
+    listExpenses(db),
+  ]);
+  const month = monthKeyOf(Date.now());
+  return { hasOpenShift: open !== null, last, rate, month, monthExpenses: expensesTotal(expensesOfMonth(expenses, month)) };
 }
 
 export default function Home() {
   const db = useSQLiteContext();
   const { data, reload } = useFocusQuery(loadHome);
   const [starting, setStarting] = useState(false);
+  const [expense, setExpense] = useState<ExpenseModalState>(null);
+  // Short phones: smaller circle, so the expense button and the last shift card still fit.
+  const { height } = useWindowDimensions();
+  const circle = height < sizes.compactScreenHeight ? sizes.startButtonCompact : sizes.startButton;
+  const ring = circle + RING_MARGIN;
 
   // With a shift in progress, the main screen is the active shift.
   useEffect(() => {
@@ -65,7 +80,7 @@ export default function Home() {
 
   if (!data || data.hasOpenShift) return <Screen>{null}</Screen>;
 
-  const { last, rate } = data;
+  const { last, rate, month, monthExpenses } = data;
 
   return (
     <Screen>
@@ -87,13 +102,17 @@ export default function Home() {
       <View style={styles.center}>
         <View style={styles.band} pointerEvents="none" />
         <Text style={styles.date}>{formatLongDate(Date.now())}</Text>
-        <View style={styles.ring}>
+        <View style={[styles.ring, { width: ring, height: ring, borderRadius: ring / 2 }]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Iniciar turno"
             onPress={onStart}
             disabled={starting}
-            style={({ pressed }) => [styles.startButton, pressed && styles.startButtonPressed]}
+            style={({ pressed }) => [
+              styles.startButton,
+              { width: circle, height: circle, borderRadius: circle / 2 },
+              pressed && styles.startButtonPressed,
+            ]}
           >
             <Play color={colors.onAccent} size={48} strokeWidth={2.5} />
             <Text style={styles.startLabel}>{'Iniciar\nturno'}</Text>
@@ -102,6 +121,28 @@ export default function Home() {
         <Text style={styles.rate}>
           Tarifa: <Text style={styles.rateValue}>{formatMoney(rate)}</Text> por envío
         </Text>
+        <Button
+          label="Cargar gasto"
+          Icon={Fuel}
+          variant="outline"
+          small
+          onPress={() => setExpense({ expense: null })}
+          style={styles.expenseButton}
+        />
+        {monthExpenses > 0 && (
+          <Pressable
+            onPress={() =>
+              router.push({
+                pathname: '/month/[year]/[month]',
+                params: { year: String(month.year), month: String(month.month) },
+              })
+            }
+            accessibilityRole="button"
+            hitSlop={spacing.md}
+          >
+            <Text style={styles.monthExpenses}>{monthExpensesLabel(month, monthExpenses)}</Text>
+          </Pressable>
+        )}
       </View>
 
       {last && last.endedAt !== null && (
@@ -124,6 +165,8 @@ export default function Home() {
           </View>
         </Card>
       )}
+
+      <ExpenseModal state={expense} onClose={() => setExpense(null)} onChanged={reload} />
     </Screen>
   );
 }
@@ -167,9 +210,6 @@ const styles = StyleSheet.create({
     ...typography.bodyMuted,
   },
   ring: {
-    width: RING,
-    height: RING,
-    borderRadius: RING / 2,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -177,9 +217,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   startButton: {
-    width: sizes.startButton,
-    height: sizes.startButton,
-    borderRadius: sizes.startButton / 2,
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
@@ -197,6 +234,15 @@ const styles = StyleSheet.create({
   },
   rate: {
     ...typography.bodyMuted,
+  },
+  expenseButton: {
+    backgroundColor: colors.bg,
+    paddingHorizontal: spacing.xxl,
+  },
+  monthExpenses: {
+    ...typography.bodyMuted,
+    color: colors.accentText,
+    textDecorationLine: 'underline',
   },
   rateValue: {
     fontFamily: fonts.bold,

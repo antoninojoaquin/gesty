@@ -18,6 +18,15 @@ export type Delivery = {
   createdAt: number;
 };
 
+/** Fuel and similar costs (rule 12). Belongs to the local day and month of `createdAt`. */
+export type Expense = {
+  id: number;
+  description: string;
+  /** Integer pesos, > 0. */
+  amount: number;
+  createdAt: number;
+};
+
 /** A shift with its delivery count, as most screens need it. */
 export type ShiftWithCount = Shift & { deliveryCount: number };
 

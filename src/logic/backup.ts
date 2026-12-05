@@ -1,14 +1,16 @@
 /** Backup file format for "Exportar datos" / "Importar datos" (SPEC §4.6). */
-import { isValidRate } from './money';
-import type { Delivery, MonthClosure, Shift } from './types';
+import { isValidAmount, isValidRate } from './money';
+import type { Delivery, Expense, MonthClosure, Shift } from './types';
 
 export const BACKUP_APP_ID = 'gesty';
-export const BACKUP_FORMAT_VERSION = 1;
+/** 2 added `expenses`. Version 1 files (without expenses) can still be imported. */
+export const BACKUP_FORMAT_VERSION = 2;
 
 export type BackupData = {
   settings: { rate: number };
   shifts: Shift[];
   deliveries: Delivery[];
+  expenses: Expense[];
   monthClosures: MonthClosure[];
 };
 
@@ -64,6 +66,14 @@ function parseDelivery(v: unknown): Delivery | null {
   return { id, shiftId, address: address.trim(), createdAt };
 }
 
+function parseExpense(v: unknown): Expense | null {
+  if (!isObject(v)) return null;
+  const { id, description, amount, createdAt } = v;
+  if (!isId(id) || !isTimestamp(createdAt) || typeof amount !== 'number' || !isValidAmount(amount)) return null;
+  if (typeof description !== 'string' || description.trim() === '') return null;
+  return { id, description: description.trim(), amount, createdAt };
+}
+
 function parseClosure(v: unknown): MonthClosure | null {
   if (!isObject(v)) return null;
   const { id, year, month, closedAt } = v;
@@ -97,23 +107,27 @@ export function parseBackup(text: string): ParseBackupResult {
   if (typeof json.formatVersion !== 'number' || json.formatVersion > BACKUP_FORMAT_VERSION) {
     return { ok: false, error: 'Este respaldo es de una versión más nueva de Gesty. Actualizá la app y probá de nuevo.' };
   }
-  if (json.formatVersion !== BACKUP_FORMAT_VERSION || !isTimestamp(json.exportedAt) || !isObject(json.data)) {
+  if (![1, BACKUP_FORMAT_VERSION].includes(json.formatVersion) || !isTimestamp(json.exportedAt) || !isObject(json.data)) {
     return { ok: false, error: DAMAGED };
   }
 
   const { settings, shifts: rawShifts, deliveries: rawDeliveries, monthClosures: rawClosures } = json.data;
+  // Version 1 had no expenses.
+  const rawExpenses = json.formatVersion === 1 ? [] : json.data.expenses;
   if (!isObject(settings) || typeof settings.rate !== 'number' || !isValidRate(settings.rate)) {
     return { ok: false, error: DAMAGED };
   }
   const shifts = parseList(rawShifts, parseShift);
   const deliveries = parseList(rawDeliveries, parseDelivery);
+  const expenses = parseList(rawExpenses, parseExpense);
   const monthClosures = parseList(rawClosures, parseClosure);
-  if (!shifts || !deliveries || !monthClosures) return { ok: false, error: DAMAGED };
+  if (!shifts || !deliveries || !expenses || !monthClosures) return { ok: false, error: DAMAGED };
 
   const shiftIds = new Set(shifts.map((s) => s.id));
   const consistent =
     !hasDuplicates(shifts.map((s) => s.id)) &&
     !hasDuplicates(deliveries.map((d) => d.id)) &&
+    !hasDuplicates(expenses.map((e) => e.id)) &&
     !hasDuplicates(monthClosures.map((c) => c.id)) &&
     !hasDuplicates(monthClosures.map((c) => `${c.year}-${c.month}`)) &&
     shifts.filter((s) => s.endedAt === null).length <= 1 &&
@@ -126,14 +140,16 @@ export function parseBackup(text: string): ParseBackupResult {
       app: BACKUP_APP_ID,
       formatVersion: BACKUP_FORMAT_VERSION,
       exportedAt: json.exportedAt,
-      data: { settings: { rate: settings.rate }, shifts, deliveries, monthClosures },
+      data: { settings: { rate: settings.rate }, shifts, deliveries, expenses, monthClosures },
     },
   };
 }
 
-/** "Este respaldo tiene 12 turnos. Importarlo reemplaza todos los datos actuales." */
+/** "Este respaldo tiene 12 turnos y 3 gastos. Importarlo reemplaza todos los datos actuales. ¿Seguís?" */
 export function importConfirmationMessage(backup: Backup): string {
   const n = backup.data.shifts.length;
   const turnos = n === 1 ? '1 turno' : `${n} turnos`;
-  return `Este respaldo tiene ${turnos}. Importarlo reemplaza todos los datos actuales. ¿Seguís?`;
+  const e = backup.data.expenses.length;
+  const gastos = e === 0 ? '' : e === 1 ? ' y 1 gasto' : ` y ${e} gastos`;
+  return `Este respaldo tiene ${turnos}${gastos}. Importarlo reemplaza todos los datos actuales. ¿Seguís?`;
 }

@@ -9,6 +9,7 @@ import {
   listDeliveries,
   updateDeliveryAddress,
 } from '../deliveries';
+import { addExpense, deleteExpense, getDescriptionUsage, listExpenses, updateExpense } from '../expenses';
 import { closeMonth, listClosures, reopenMonth } from '../months';
 import { getRate, setRate } from '../settings';
 import {
@@ -43,6 +44,7 @@ describe('settings', () => {
   it('starts with the default rate and saves a new one', async () => {
     expect(await getRate(db)).toBe(3000);
     await setRate(db, 3500);
+    await addExpense(db, 'Nafta', 8000, at(2026, 11, 14, 20, 0));
     expect(await getRate(db)).toBe(3500);
   });
 
@@ -197,6 +199,53 @@ describe('closing months', () => {
   });
 });
 
+describe('expenses', () => {
+  it('adds trimmed expenses with or without a shift, most recent first', async () => {
+    await addExpense(db, '  Nafta ', 8000, at(2026, 11, 14, 18, 0));
+    await startShift(db, at(2026, 11, 14, 21, 0));
+    await addExpense(db, 'Gomería', 5000, at(2026, 11, 14, 22, 0));
+    expect((await listExpenses(db)).map((e) => [e.description, e.amount])).toEqual([
+      ['Gomería', 5000],
+      ['Nafta', 8000],
+    ]);
+  });
+
+  it('rejects a blank description or an amount that is not a positive integer', async () => {
+    const now = at(2026, 11, 14, 18, 0);
+    await expect(addExpense(db, '  ', 8000, now)).rejects.toThrow('Escribí en qué fue el gasto.');
+    await expect(addExpense(db, 'Nafta', 0, now)).rejects.toThrow(UserError);
+    await expect(addExpense(db, 'Nafta', 10.5, now)).rejects.toThrow(UserError);
+    expect(await listExpenses(db)).toEqual([]);
+  });
+
+  it('edits and deletes while the month is open, read-only once it is closed', async () => {
+    await closedOctoberShift(3, ['A']);
+    const fuel = await addExpense(db, 'Nafta', 8000, at(2026, 10, 3, 20, 0));
+    await updateExpense(db, fuel.id, 'Nafta súper', 9000);
+    expect(await listExpenses(db)).toMatchObject([{ description: 'Nafta súper', amount: 9000, createdAt: fuel.createdAt }]);
+
+    await closeMonth(db, OCT, at(2026, 11, 2));
+    await expect(updateExpense(db, fuel.id, 'Nafta', 1)).rejects.toThrow(/mes está cerrado/);
+    await expect(deleteExpense(db, fuel.id)).rejects.toThrow(/mes está cerrado/);
+
+    await reopenMonth(db, OCT);
+    await deleteExpense(db, fuel.id);
+    expect(await listExpenses(db)).toEqual([]);
+  });
+
+  it('aggregates description usage for autocomplete', async () => {
+    await addExpense(db, 'Nafta', 8000, at(2026, 11, 1, 18, 0));
+    await addExpense(db, 'Nafta', 8000, at(2026, 11, 7, 18, 0));
+    await addExpense(db, 'Gomería', 5000, at(2026, 11, 3, 18, 0));
+    expect(await getDescriptionUsage(db)).toEqual(
+      expect.arrayContaining([
+        { description: 'Nafta', count: 2, lastUsedAt: at(2026, 11, 7, 18, 0) },
+        { description: 'Gomería', count: 1, lastUsedAt: at(2026, 11, 3, 18, 0) },
+      ]),
+    );
+  });
+});
+
 describe('backup', () => {
   it('exports everything and imports it into another database', async () => {
     await closedOctoberShift(3, ['Mitre 315', 'Belgrano 1450']);
@@ -221,6 +270,7 @@ describe('backup', () => {
       settings: { rate: 2800 },
       shifts: [{ id: 7, startedAt: at(2026, 9, 5, 21), endedAt: at(2026, 9, 6, 1), rate: 2800 }],
       deliveries: [{ id: 40, shiftId: 7, address: 'Rivadavia 1132', createdAt: at(2026, 9, 5, 21, 30) }],
+      expenses: [{ id: 3, description: 'Nafta', amount: 8000, createdAt: at(2026, 9, 5, 20, 0) }],
       monthClosures: [],
     };
     await importData(db, data);
@@ -239,6 +289,7 @@ describe('backup', () => {
       settings: { rate: 3000 },
       shifts: [{ id: 1, startedAt: 1, endedAt: null, rate: 3000 }],
       deliveries: [{ id: 1, shiftId: 99, address: 'X', createdAt: 2 }], // unknown shift → FK error
+      expenses: [],
       monthClosures: [],
     };
     await expect(importData(db, broken)).rejects.toThrow();
