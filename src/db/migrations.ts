@@ -60,4 +60,18 @@ export const migrations: readonly Migration[] = [
       INSERT INTO settings (key, value) VALUES ('rate', '${DEFAULT_RATE}');
     `,
   },
+  {
+    version: 2,
+    description: 'Expenses (fuel and similar), not tied to a shift',
+    sql: `
+      CREATE TABLE expenses (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        description TEXT NOT NULL CHECK (length(trim(description)) > 0),
+        amount INTEGER NOT NULL CHECK (amount > 0),
+        created_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX idx_expenses_created_at ON expenses (created_at);
+    `,
+  },
 ];
