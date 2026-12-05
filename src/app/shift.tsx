@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { Clock, History, Plus, Settings, Square, Trash2 } from '@/components/icons';
+import { Clock, Fuel, History, Plus, Settings, Square, Trash2 } from '@/components/icons';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, FlatList, Keyboard, Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
 
@@ -9,6 +9,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { DeliveryItem } from '@/components/DeliveryItem';
 import { EditAddressModal } from '@/components/EditAddressModal';
+import { ExpenseModal, type ExpenseModalState } from '@/components/ExpenseModal';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { addDelivery, deleteDelivery, getAddressUsage, listDeliveries, updateDeliveryAddress } from '@/db/deliveries';
@@ -45,6 +46,7 @@ export default function ActiveShift() {
   const [busy, setBusy] = useState(false);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [editing, setEditing] = useState<Delivery | null>(null);
+  const [expense, setExpense] = useState<ExpenseModalState>(null);
 
   // No open shift (closed elsewhere, discarded, data imported): back to home.
   useEffect(() => {
@@ -229,9 +231,19 @@ export default function ActiveShift() {
         )}
       />
 
-      <Button label="Cerrar turno" Icon={Square} variant="outline" onPress={onClose} style={styles.closeButton} />
+      <View style={styles.bottomButtons}>
+        <Button
+          label="Gasto"
+          Icon={Fuel}
+          variant="outline"
+          onPress={() => setExpense({ expense: null })}
+          style={styles.expenseButton}
+        />
+        <Button label="Cerrar turno" Icon={Square} variant="outline" onPress={onClose} style={styles.closeButton} />
+      </View>
 
       <EditAddressModal initial={editing?.address ?? null} onCancel={() => setEditing(null)} onSave={onSaveEdit} />
+      <ExpenseModal state={expense} onClose={() => setExpense(null)} />
     </Screen>
   );
 }
@@ -415,7 +427,15 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingBottom: spacing.lg,
   },
-  closeButton: {
+  bottomButtons: {
+    flexDirection: 'row',
+    gap: spacing.md,
     marginTop: spacing.md,
+  },
+  expenseButton: {
+    paddingHorizontal: spacing.lg,
+  },
+  closeButton: {
+    flex: 1,
   },
 });
