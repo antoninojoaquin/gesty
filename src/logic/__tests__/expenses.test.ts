@@ -4,6 +4,7 @@ import {
   isExpenseReadOnly,
   monthExpensesLabel,
   monthNet,
+  monthNetLabel,
   normalizeDescription,
   suggestDescriptions,
 } from '../expenses';
@@ -56,6 +57,13 @@ describe('totals', () => {
 describe('monthExpensesLabel', () => {
   it('names the month in lowercase with the total', () => {
     expect(monthExpensesLabel({ year: 2026, month: 12 }, 16000)).toBe('Gastos de diciembre: $ 16.000');
+  });
+});
+
+describe('monthNetLabel', () => {
+  it('shows the expenses and what is left', () => {
+    expect(monthNetLabel(117000, 24000)).toBe('Gastos $ 24.000 · Te quedan $ 93.000');
+    expect(monthNetLabel(5000, 8000)).toBe('Gastos $ 8.000 · Te quedan -$ 3.000');
   });
 });
 

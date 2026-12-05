@@ -38,6 +38,11 @@ export function monthExpensesLabel(key: MonthKey, total: number): string {
   return `Gastos de ${monthName(key.month).toLowerCase()}: ${formatMoney(total)}`;
 }
 
+/** History line under the month totals: `"Gastos $ 24.000 · Te quedan $ 93.000"`. */
+export function monthNetLabel(earned: number, spent: number): string {
+  return `Gastos ${formatMoney(spent)} · Te quedan ${formatMoney(monthNet(earned, spent))}`;
+}
+
 /** Expenses of a closed month are read-only, like its shifts. */
 export function isExpenseReadOnly(expense: Pick<Expense, 'createdAt'>, closures: readonly MonthKey[]): boolean {
   return isMonthClosed(expenseMonth(expense), closures);
