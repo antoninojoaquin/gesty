@@ -155,6 +155,7 @@ Total: $ 45.000
 
 ### 4.4 Historial — `4-historial.png`
 - Agrupado por mes (el más reciente arriba). Cada mes muestra su total, turnos, envíos y su estado: "En curso", "Sin cerrar" o "Cerrado" (con candado) (ver regla 9).
+- El total grande del mes es siempre **lo cobrado** (la suma de sus turnos). Si el mes tiene gastos (regla 12), debajo una línea chica: "Gastos $ X · Te quedan $ Y".
 - Cada turno: **día de la semana + fecha**, cantidad de envíos, total. Tocar → Resumen del turno.
 - Botón **"Cerrar mes"** solo en los meses **"Sin cerrar"** (meses pasados). El mes en curso no se puede cerrar.
 - Mes cerrado: se muestra resumido, con un link **"Ver turnos de {mes}"** que despliega sus turnos en el mismo lugar. Tocar el encabezado del mes abre su resumen (4.5) con la opción "Reabrir mes".
