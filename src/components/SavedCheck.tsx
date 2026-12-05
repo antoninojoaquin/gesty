@@ -15,8 +15,8 @@ type Props = {
 };
 
 /**
- * A check that slides up from the bottom of the screen after saving (a delivery or an
- * expense), stays for a moment and fades out. It never blocks touches.
+ * A check that slides up from the bottom of the screen after saving an expense (nothing else
+ * on screen changes then), stays for a moment and fades out. It never blocks touches.
  */
 export function SavedCheck({ trigger }: Props) {
   const insets = useSafeAreaInsets();

@@ -74,7 +74,6 @@ export default function ActiveShift() {
       setText('');
       // Hide the keyboard so the updated count and list are visible right away.
       Keyboard.dismiss();
-      showSavedCheck();
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       await reload();
     } catch (e) {
