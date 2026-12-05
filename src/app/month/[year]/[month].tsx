@@ -113,7 +113,7 @@ export default function MonthClose() {
             <Text style={[typography.bodyMuted, styles.empty]}>Este mes no tiene turnos cerrados.</Text>
             {expenses.length > 0 && (
               <Card style={styles.emptyNet}>
-                <NetRows spent={spent} net={monthNet(earned, spent)} />
+                <NetRows spent={spent} net={null} />
               </Card>
             )}
           </>
@@ -187,8 +187,8 @@ export default function MonthClose() {
   );
 }
 
-/** "Gastos" and "Te quedan" under the month total (rule 12). */
-function NetRows({ spent, net }: { spent: number; net: number }) {
+/** "Gastos" and "Te quedan" under the month total (rule 12). `net` null: nothing earned yet, only "Gastos". */
+function NetRows({ spent, net }: { spent: number; net: number | null }) {
   return (
     <View style={styles.net}>
       <View style={styles.netRow}>
@@ -198,12 +198,14 @@ function NetRows({ spent, net }: { spent: number; net: number }) {
         </View>
         <Text style={styles.netSpent}>{formatMoney(-spent)}</Text>
       </View>
-      <View style={[styles.netRow, styles.netTotalRow]}>
-        <Text style={styles.netTotalLabel}>Te quedan</Text>
-        <Text style={styles.netTotal} adjustsFontSizeToFit numberOfLines={1}>
-          {formatMoney(net)}
-        </Text>
-      </View>
+      {net !== null && (
+        <View style={[styles.netRow, styles.netTotalRow]}>
+          <Text style={styles.netTotalLabel}>Te quedan</Text>
+          <Text style={styles.netTotal} adjustsFontSizeToFit numberOfLines={1}>
+            {formatMoney(net)}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
