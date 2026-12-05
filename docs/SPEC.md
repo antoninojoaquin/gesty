@@ -65,6 +65,16 @@ El APK se instala una sola vez a mano; los cambios posteriores tienen que llegar
 | mes | integer | 1–12 |
 | cerradoEn | datetime | |
 
+### Gasto
+| Campo | Tipo | Notas |
+|---|---|---|
+| id | integer PK | |
+| descripcion | text | Obligatorio, se guarda con trim (ej. "Nafta") |
+| monto | integer | Pesos, entero mayor que 0 |
+| creadoEn | datetime | Automático al cargarlo |
+
+No depende de ningún turno: se puede cargar con o sin turno abierto.
+
 ### Ajustes
 - `tarifa`: integer, valor por defecto **3000**.
 
@@ -90,6 +100,12 @@ El APK se instala una sola vez a mano; los cambios posteriores tienen que llegar
    - Los turnos de un mes cerrado quedan **solo lectura**. Se puede **reabrir el mes** (con confirmación) para corregir algo.
 10. Cambiar la tarifa en Ajustes **solo afecta a los turnos que se inicien después**. Si hay un turno abierto, avisar: "El turno actual sigue con $X. La nueva tarifa se aplica desde el próximo turno."
 11. La tarifa es un **entero mayor que 0**. No se puede guardar vacía ni en 0.
+12. **Gastos** (nafta y similares):
+    - Un gasto pertenece al día y al mes en que se cargó (`creadoEn`). Tiene descripción y monto (entero mayor que 0).
+    - Se pueden editar y borrar mientras su mes **no esté cerrado**. Borrar pide confirmación. En un mes cerrado son solo lectura, igual que los turnos.
+    - Lo que queda del mes = **total cobrado del mes − total de gastos del mes**. Puede dar negativo.
+    - Los gastos **no** aparecen en los textos para compartir por WhatsApp (son de uso personal).
+    - No cambian las reglas para cerrar un mes (regla 9).
 
 ---
 
@@ -101,6 +117,7 @@ Cada pantalla tiene su diseño de referencia en `docs/diseno/`. Respetá la estr
 - Arriba: logo de Gesty (ícono + nombre, de `assets/logo/`) y accesos a **Historial** y **Ajustes** (botones de ícono, 52×52).
 - Centro: fecha de hoy, botón circular **enorme** "Iniciar turno" (~260 px de diámetro, rojo) y debajo la tarifa vigente.
 - De fondo, detrás del botón, una **banda diagonal roja muy sutil** (opacidad ~16 %) que baja de arriba a la derecha hacia abajo a la izquierda.
+- Debajo de la tarifa, un botón de contorno **"Cargar gasto"** (ver 4.7). No está en el diseño.
 - Abajo: tarjeta "Último turno" con fecha, horario, cantidad de envíos y total.
 
 ### 4.2 Turno activo (pantalla principal, la más importante) — `2-turno-activo.png`
@@ -114,6 +131,7 @@ Cada pantalla tiene su diseño de referencia en `docs/diseno/`. Respetá la estr
   - **Autocompletar:** mientras escribe (desde 2 caracteres), mostrar hasta 3 sugerencias de direcciones cargadas antes (de cualquier turno), ordenadas por frecuencia, con la cantidad de veces usada. Tocar una la agrega directamente.
 - Lista de pedidos del turno, **el más nuevo arriba**, numerados, con hora. Tocar un pedido despliega debajo los botones Editar / Borrar.
 - Botón **"Cerrar turno"** abajo de todo, con estilo de contorno (no relleno) para evitar toques accidentales. Pide confirmación mostrando el resumen.
+- Al lado de "Cerrar turno", un botón de contorno **"Cargar gasto"** (ver 4.7), lejos de "Agregar". No está en el diseño.
 
 ### 4.3 Resumen del turno — `3-resumen.png`
 Se muestra al cerrar un turno y al abrir un turno desde el historial.
@@ -146,6 +164,7 @@ Total: $ 45.000
   - **Total del mes**, cantidad de turnos, total de envíos.
   - Promedio de envíos por turno y promedio cobrado por turno. Envíos por turno con un decimal si no es exacto (`13,3`); el promedio cobrado se redondea al peso.
   - Lista de turnos (fecha, envíos, total).
+  - Si el mes tiene gastos (regla 12): en la tarjeta del total, debajo del total del mes, **"Gastos"** y **"Te quedan"**; y debajo de los turnos, la lista de gastos (fecha, descripción, monto). Tocar un gasto lo abre para editarlo o borrarlo, si el mes no está cerrado. Si no hay gastos, la pantalla queda igual que en el diseño.
   - Aviso: los turnos quedan solo lectura y se puede reabrir.
 - Botones "Confirmar cierre" y "Compartir por WhatsApp" (mismo estilo de texto que el turno):
 
@@ -165,9 +184,17 @@ Dom 9/11 · 10 envíos · $ 30.000
 ### 4.6 Ajustes — `6-ajustes.png`
 - **Tarifa por envío** (input numérico grande, teclado numérico) + "Guardar tarifa". Solo enteros mayores que 0 (regla 11).
 - **Respaldo:**
-  - **Exportar datos:** genera un archivo JSON con todos los turnos, pedidos, cierres y ajustes, y abre el menú de compartir (`expo-sharing` + `expo-file-system`).
+  - **Exportar datos:** genera un archivo JSON con todos los turnos, pedidos, gastos, cierres y ajustes, y abre el menú de compartir (`expo-sharing` + `expo-file-system`).
   - **Importar datos:** elegir un JSON exportado (`expo-document-picker`), mostrar cuántos turnos contiene y pedir confirmación porque **reemplaza** los datos actuales.
 - Al pie: "Gesty · versión X · funciona sin internet", más el identificador corto de la actualización OTA instalada (ver 1.1). El diseño no muestra el identificador, pero va igual.
+- Los respaldos hechos antes de que existieran los gastos se siguen pudiendo importar (quedan sin gastos).
+
+### 4.7 Cargar gasto (no tiene diseño propio)
+Ventana sobre la pantalla actual, con el mismo estilo que "Editar dirección". Se abre desde Inicio, Turno activo o, para editar, desde la lista de gastos del mes.
+- Campo **"¿En qué?"** (texto, ej. "Nafta") con foco automático. Debajo, hasta 3 sugerencias de descripciones usadas antes, ordenadas por frecuencia, igual que el autocompletar de direcciones (desde 2 caracteres). Tocar una la completa (no guarda todavía).
+- Campo **"Monto"** (teclado numérico, se muestra con separador de miles mientras se escribe).
+- Botones "Cancelar" y "Guardar gasto" (deshabilitado hasta que haya descripción y monto válido). Al guardar: vibración corta y se cierra.
+- Al editar, además un botón "Borrar gasto" (con confirmación).
 
 ---
 
@@ -180,7 +207,7 @@ Dom 9/11 · 10 envíos · $ 30.000
 - **Botones grandes:** alto mínimo de 52–60 px, área táctil generosa.
 - Alto contraste, legible a la intemperie.
 - Nada de pantallas intermedias innecesarias: el flujo normal es *abrir app → escribir dirección → Agregar*.
-- Confirmaciones solo para acciones destructivas o importantes (borrar pedido, borrar turno, cerrar turno, descartar turno, cerrar/reabrir mes, importar).
+- Confirmaciones solo para acciones destructivas o importantes (borrar pedido, borrar gasto, borrar turno, cerrar turno, descartar turno, cerrar/reabrir mes, importar).
 - Respetar safe areas y que el teclado no tape el campo ni el botón "Agregar".
 
 ### 5.2 Colores (definirlos como tokens en un único archivo de tema)
